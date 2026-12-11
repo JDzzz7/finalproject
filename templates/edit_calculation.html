@@ -272,7 +272,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Function to calculate result for preview
   function calculatePreview(type, inputs) {
-    if (!inputs || inputs.length < 2) {
+    if (
+        !inputs ||
+        inputs.length < 2 ||
+        !inputs.every(Number.isFinite)
+      ) {
       return null;
     }
     
@@ -344,8 +348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inputsString = calcInputsInput.value;
     const inputs = inputsString
       .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
+      .map(num => num.trim() === '' ? NaN : Number(num));
     
     // Create appropriate operator symbol
     let operator;
@@ -373,7 +376,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     // Update preview section
-    if (inputs.length < 2) {
+    if (inputs.length < 2 || !inputs.every(Number.isFinite)) {
       previewResult.innerHTML = `
         <p class="text-gray-500 text-center">
           Enter at least two valid numbers to see the preview
@@ -464,11 +467,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Parse input string into an array of floats
     const newInputs = calcInputsInput.value
       .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
+      .map(num => num.trim() === '' ? NaN : Number(num));
 
     // Validate inputs
-    if (newInputs.length < 2) {
+    if (newInputs.length < 2 || !newInputs.every(Number.isFinite)) {
       showError('Please enter at least two valid numbers separated by commas.');
       
       // Add error class to the input
@@ -496,10 +498,38 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     
+    const operation = calcTypeInput.value;
+
     // Check for division by zero
-    if (calcTypeInput.value === 'division' && newInputs.some((value, index) => index > 0 && value === 0)) {
+    if (operation === 'division' && newInputs.some((value, index) => index > 0 && value === 0)) {
       showError('Division by zero is not allowed.');
       return;
+    }
+
+    // Advanced operations require exactly two operands
+    if (
+      ['exponentiation', 'modulus'].includes(operation) &&
+      newInputs.length !== 2
+    ) {
+      showError('This calculation requires exactly two numbers.');
+      return;
+    }
+
+    // Prevent modulus by zero
+    if (operation === 'modulus' && newInputs[1] === 0) {
+      showError('Cannot perform modulus by zero.');
+      return;
+    }
+
+    // Prevent invalid exponentiation
+    if (operation === 'exponentiation') {
+      if (
+        (newInputs[0] === 0 && newInputs[1] < 0) ||
+        !Number.isFinite(Math.pow(newInputs[0], newInputs[1]))
+      ) {
+        showError('Invalid exponentiation inputs.');
+        return;
+      }
     }
 
     // Show loading state on button
@@ -527,7 +557,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         // Try to parse any error message from the API
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'Failed to update calculation');
+
+        const message = Array.isArray(errorData.detail)
+          ? errorData.detail.map(error => error.msg).join('; ')
+          : errorData.detail;
+
+        throw new Error(message || 'Failed to update calculation');
       }
       
       // Get the updated calculation
