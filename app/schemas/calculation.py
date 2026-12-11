@@ -158,14 +158,13 @@ class CalculationBase(BaseModel):
         return self
 
     model_config = ConfigDict(
-        # Allow conversion from SQLAlchemy models to Pydantic models
         from_attributes=True,
-        
-        # Add examples to the OpenAPI schema for better API documentation
         json_schema_extra={
             "examples": [
                 {"type": "addition", "inputs": [10.5, 3, 2]},
-                {"type": "division", "inputs": [100, 2]}
+                {"type": "division", "inputs": [100, 2]},
+                {"type": "exponentiation", "inputs": [2, 3]},
+                {"type": "modulus", "inputs": [10, 3]}
             ]
         }
     )
