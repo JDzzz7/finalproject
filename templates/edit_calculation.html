@@ -294,6 +294,38 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         result = inputs.reduce((a, b, i) => i === 0 ? a : a / b, inputs[0]);
         break;
+      case 'exponentiation':
+        if (inputs.length !== 2) {
+          return 'Exponentiation requires exactly two numbers';
+        }
+
+        if (inputs[0] === 0 && inputs[1] < 0) {
+          return 'Invalid exponentiation inputs';
+        }
+
+        result = Math.pow(inputs[0], inputs[1]);
+
+        if (!Number.isFinite(result)) {
+          return 'Invalid exponentiation result';
+        }
+        break;
+
+      case 'modulus':
+        if (inputs.length !== 2) {
+          return 'Modulus requires exactly two numbers';
+        }
+
+        if (inputs[1] === 0) {
+          return 'Cannot perform modulus by zero';
+        }
+
+        // Match Python's modulus behavior for negative numbers
+        result = inputs[0] % inputs[1];
+
+        if (result !== 0 && (result < 0) !== (inputs[1] < 0)) {
+          result += inputs[1];
+        }
+        break;
       default:
         return 'Unknown operation';
     }
