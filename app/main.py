@@ -30,6 +30,7 @@ from fastapi.templating import Jinja2Templates  # For HTML templates
 from sqlalchemy.orm import Session  # SQLAlchemy database session
 
 import uvicorn  # ASGI server for running FastAPI apps
+import math
 
 # Application imports
 from app.auth.dependencies import get_current_active_user  # Authentication dependency
@@ -268,12 +269,12 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
 )
 def create_calculation(
     calculation_data: CalculationBase,
-    current_user = Depends(get_current_active_user),
+    current_user=Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
     """
     Create a new calculation for the authenticated user.
-    Automatically computes the 'result'.
+    Automatically computes and validates the result.
     """
     try:
         new_calculation = Calculation.create(
@@ -281,14 +282,20 @@ def create_calculation(
             user_id=current_user.id,
             inputs=calculation_data.inputs,
         )
+
         new_calculation.result = new_calculation.get_result()
+
+        # Prevent infinite or NaN results from being stored
+        if not math.isfinite(new_calculation.result):
+            raise ValueError("Result must be a finite number.")
 
         db.add(new_calculation)
         db.commit()
         db.refresh(new_calculation)
+
         return new_calculation
 
-    except ValueError as e:
+    except (ValueError, OverflowError) as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
