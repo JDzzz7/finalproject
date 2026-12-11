@@ -144,3 +144,17 @@ def test_advanced_calculation_create_invalid(operation, inputs):
             inputs=inputs,
             user_id=uuid4()
         )
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        [10],
+        [float("inf"), 2],
+        [10, float("nan")],
+        ["invalid", 2],
+    ]
+)
+def test_calculation_update_invalid_inputs(inputs):
+    """Test rejection of invalid calculation updates."""
+    with pytest.raises(ValidationError):
+        CalculationUpdate(inputs=inputs)
