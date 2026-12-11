@@ -421,3 +421,42 @@ def test_advanced_calculation_invalid(
     )
 
     assert response.status_code == 422
+
+@pytest.mark.parametrize(
+    "operation, valid_inputs, invalid_inputs",
+    [
+        ("exponentiation", [2, 3], [0, -1]),
+        ("exponentiation", [2, 3], [2, 3, 4]),
+        ("modulus", [10, 3], [10, 0]),
+        ("modulus", [10, 3], [10, 3, 2]),
+    ]
+)
+def test_advanced_calculation_invalid_update(
+    base_url, advanced_auth_headers,
+    operation, valid_inputs, invalid_inputs
+):
+    """Test invalid updates and preservation of existing calculations."""
+    url = f"{base_url}/calculations"
+    headers = advanced_auth_headers
+
+    response = requests.post(
+        url,
+        json={"type": operation, "inputs": valid_inputs},
+        headers=headers
+    )
+    assert response.status_code == 201
+
+    original = response.json()
+    calc_id = original["id"]
+
+    response = requests.put(
+        f"{url}/{calc_id}",
+        json={"inputs": invalid_inputs},
+        headers=headers
+    )
+    assert response.status_code == 400
+
+    response = requests.get(f"{url}/{calc_id}", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["inputs"] == original["inputs"]
+    assert response.json()["result"] == original["result"]
