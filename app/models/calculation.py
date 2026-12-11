@@ -21,6 +21,7 @@ from sqlalchemy import Column, String, DateTime, ForeignKey, JSON, Float
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, declared_attr
 from sqlalchemy.ext.declarative import declared_attr
+from app.operations import exponentiate, modulus
 from app.database import Base
 
 class AbstractCalculation:
@@ -178,6 +179,8 @@ class AbstractCalculation:
             'subtraction': Subtraction,
             'multiplication': Multiplication,
             'division': Division,
+            'exponentiation': Exponentiation,
+            'modulus': Modulus,
         }
         calculation_class = calculation_classes.get(calculation_type.lower())
         if not calculation_class:
@@ -354,3 +357,65 @@ class Division(Calculation):
                 raise ValueError("Cannot divide by zero.")
             result /= value
         return result
+
+class Exponentiation(Calculation):
+    """
+    Exponentiation calculation subclass.
+
+    Raises the first operand to the power of the second.
+    Examples:
+        [2, 3] -> 8
+        [5, 0] -> 1
+        [2, -2] -> 0.25
+    """
+    __mapper_args__ = {
+        "polymorphic_identity": "exponentiation"
+    }
+
+    def get_result(self) -> float:
+        """
+        Calculate the power of exactly two numeric operands.
+
+        Raises:
+            ValueError: If inputs or the result are invalid.
+        """
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+
+        if len(self.inputs) != 2:
+            raise ValueError(
+                "Exponentiation requires exactly two numbers."
+            )
+
+        return exponentiate(self.inputs[0], self.inputs[1])
+
+class Modulus(Calculation):
+    """
+    Modulus calculation subclass.
+
+    Returns the remainder using Python's modulus operator.
+    Examples:
+        [10, 3] -> 1
+        [10, 5] -> 0
+        [10.5, 3] -> 1.5
+    """
+    __mapper_args__ = {
+        "polymorphic_identity": "modulus"
+    }
+
+    def get_result(self) -> float:
+        """
+        Calculate the remainder using exactly two operands.
+
+        Raises:
+            ValueError: If inputs are invalid or the divisor is zero.
+        """
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+
+        if len(self.inputs) != 2:
+            raise ValueError(
+                "Modulus requires exactly two numbers."
+            )
+
+        return modulus(self.inputs[0], self.inputs[1])
