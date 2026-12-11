@@ -13,12 +13,15 @@ clear error messages when validation fails.
 """
 
 import math
-from app.operations import exponentiate, modulus
+from datetime import datetime
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
 from typing import List, Optional
 from uuid import UUID
-from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.operations import exponentiate, modulus
+
 
 class CalculationType(str, Enum):
     """
@@ -34,12 +37,14 @@ class CalculationType(str, Enum):
     - Prevents typos and invalid values
     - Self-documenting code
     """
+
     ADDITION = "addition"
     SUBTRACTION = "subtraction"
     MULTIPLICATION = "multiplication"
     DIVISION = "division"
     EXPONENTIATION = "exponentiation"
     MODULUS = "modulus"
+
 
 class CalculationBase(BaseModel):
     """
@@ -51,19 +56,20 @@ class CalculationBase(BaseModel):
 
     It also implements validation rules to ensure data integrity.
     """
+
     type: CalculationType = Field(
         ...,
         description=(
             "Type of calculation (addition, subtraction, "
             "multiplication, division, exponentiation, modulus)"
         ),
-        example="addition"
+        example="addition",
     )
     inputs: List[float] = Field(
         ...,  # The ... means this field is required
         description="List of numeric inputs for the calculation",
         example=[10.5, 3, 2],
-        min_items=2  # Ensures at least 2 numbers are provided
+        min_items=2,  # Ensures at least 2 numbers are provided
     )
 
     @field_validator("type", mode="before")
@@ -115,7 +121,7 @@ class CalculationBase(BaseModel):
             raise ValueError("Input should be a valid list")
         return v
 
-    @model_validator(mode='after')
+    @model_validator(mode="after")
     def validate_inputs(self) -> "CalculationBase":
         """
         Validate operands according to the calculation type.
@@ -124,9 +130,7 @@ class CalculationBase(BaseModel):
         division by zero, and invalid advanced operations.
         """
         if len(self.inputs) < 2:
-            raise ValueError(
-                "At least two numbers are required for calculation"
-            )
+            raise ValueError("At least two numbers are required for calculation")
 
         # Reject infinity and NaN
         if not all(math.isfinite(x) for x in self.inputs):
@@ -143,9 +147,7 @@ class CalculationBase(BaseModel):
             CalculationType.MODULUS,
         ):
             if len(self.inputs) != 2:
-                raise ValueError(
-                    "This calculation requires exactly two numbers"
-                )
+                raise ValueError("This calculation requires exactly two numbers")
 
         # Validate exponentiation using the operation function
         if self.type == CalculationType.EXPONENTIATION:
@@ -164,10 +166,11 @@ class CalculationBase(BaseModel):
                 {"type": "addition", "inputs": [10.5, 3, 2]},
                 {"type": "division", "inputs": [100, 2]},
                 {"type": "exponentiation", "inputs": [2, 3]},
-                {"type": "modulus", "inputs": [10, 3]}
+                {"type": "modulus", "inputs": [10, 3]},
             ]
-        }
+        },
     )
+
 
 class CalculationCreate(CalculationBase):
     """
@@ -177,10 +180,11 @@ class CalculationCreate(CalculationBase):
     In the API, this schema is not directly exposed to clients; instead,
     the user_id is obtained from the authentication token.
     """
+
     user_id: UUID = Field(
         ...,
         description="UUID of the user who owns this calculation",
-        example="123e4567-e89b-12d3-a456-426614174000"
+        example="123e4567-e89b-12d3-a456-426614174000",
     )
 
     model_config = ConfigDict(
@@ -189,10 +193,11 @@ class CalculationCreate(CalculationBase):
             "example": {
                 "type": "addition",
                 "inputs": [10.5, 3, 2],
-                "user_id": "123e4567-e89b-12d3-a456-426614174000"
+                "user_id": "123e4567-e89b-12d3-a456-426614174000",
             }
         }
     )
+
 
 class CalculationUpdate(BaseModel):
     """
@@ -204,14 +209,15 @@ class CalculationUpdate(BaseModel):
     Note that all fields are optional (so clients can send partial updates),
     but if inputs are provided, they must pass validation.
     """
+
     inputs: Optional[List[float]] = Field(
         None,  # None means this field is optional
         description="Updated list of numeric inputs for the calculation",
         example=[42, 7],
-        min_items=2  # If provided, at least 2 items are required
+        min_items=2,  # If provided, at least 2 items are required
     )
 
-    @model_validator(mode='after')
+    @model_validator(mode="after")
     def validate_inputs(self) -> "CalculationUpdate":
         """
         Validate updated operands when provided.
@@ -222,9 +228,7 @@ class CalculationUpdate(BaseModel):
         if self.inputs is not None:
 
             if len(self.inputs) < 2:
-                raise ValueError(
-                    "At least two numbers are required for calculation"
-                )
+                raise ValueError("At least two numbers are required for calculation")
 
             if not all(math.isfinite(x) for x in self.inputs):
                 raise ValueError("Inputs must be finite numbers")
@@ -232,9 +236,9 @@ class CalculationUpdate(BaseModel):
         return self
 
     model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={"example": {"inputs": [42, 7]}}
+        from_attributes=True, json_schema_extra={"example": {"inputs": [42, 7]}}
     )
+
 
 class CalculationResponse(CalculationBase):
     """
@@ -252,34 +256,24 @@ class CalculationResponse(CalculationBase):
     - POST /calculations (creation response)
     - PUT /calculations/{id} (update response)
     """
+
     id: UUID = Field(
         ...,
         description="Unique UUID of the calculation",
-        example="123e4567-e89b-12d3-a456-426614174999"
+        example="123e4567-e89b-12d3-a456-426614174999",
     )
     user_id: UUID = Field(
         ...,
         description="UUID of the user who owns this calculation",
-        example="123e4567-e89b-12d3-a456-426614174000"
+        example="123e4567-e89b-12d3-a456-426614174000",
     )
-    created_at: datetime = Field(
-        ...,
-        description="Time when the calculation was created"
-    )
-    updated_at: datetime = Field(
-        ...,
-        description="Time when the calculation was last updated"
-    )
-    result: float = Field(
-        ...,
-        description="Result of the calculation",
-        example=15.5
-    )
+    created_at: datetime = Field(..., description="Time when the calculation was created")
+    updated_at: datetime = Field(..., description="Time when the calculation was last updated")
+    result: float = Field(..., description="Result of the calculation", example=15.5)
 
     model_config = ConfigDict(
         # Allow conversion from SQLAlchemy models to this Pydantic model
         from_attributes=True,
-
         # Add a complete example for API documentation
         json_schema_extra={
             "example": {
@@ -289,7 +283,7 @@ class CalculationResponse(CalculationBase):
                 "inputs": [10.5, 3, 2],
                 "result": 15.5,
                 "created_at": "2025-01-01T00:00:00",
-                "updated_at": "2025-01-01T00:00:00"
+                "updated_at": "2025-01-01T00:00:00",
             }
-        }
+        },
     )

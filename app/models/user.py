@@ -16,15 +16,18 @@ The User model is designed to follow security best practices:
 """
 
 import uuid
-from datetime import datetime, timezone, timedelta
-from sqlalchemy import Column, String, Boolean, DateTime, or_
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import Boolean, Column, DateTime, String, or_
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import relationship
+
 from app.core.config import get_settings
 from app.database import Base
 from app.models.calculation import Calculation
 
 settings = get_settings()
+
 
 def utcnow():
     """
@@ -37,6 +40,7 @@ def utcnow():
         datetime: Current UTC time with timezone info
     """
     return datetime.now(timezone.utc)
+
 
 class User(Base):
     """
@@ -55,53 +59,49 @@ class User(Base):
     __tablename__ = "users"
 
     # Primary key and identifying fields
-    id = Column(PG_UUID(as_uuid=True),
-                primary_key=True,
-                default=uuid.uuid4,  # Auto-generate UUIDs
-                unique=True,
-                index=True)          # Index for faster lookups
+    id = Column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,  # Auto-generate UUIDs
+        unique=True,
+        index=True,
+    )  # Index for faster lookups
 
-    username = Column(String(50),
-                      unique=True,    # Prevent duplicate usernames
-                      nullable=False,
-                      index=True)     # Index for faster lookups and login
+    username = Column(
+        String(50), unique=True, nullable=False, index=True  # Prevent duplicate usernames
+    )  # Index for faster lookups and login
 
-    email = Column(String,
-                   unique=True,       # Prevent duplicate emails
-                   nullable=False,
-                   index=True)        # Index for faster lookups and login
+    email = Column(
+        String, unique=True, nullable=False, index=True  # Prevent duplicate emails
+    )  # Index for faster lookups and login
 
-    password = Column(String,
-                      nullable=False) # Stored as hashed, not plaintext
+    password = Column(String, nullable=False)  # Stored as hashed, not plaintext
 
     # Personal information
     first_name = Column(String(50), nullable=False)
     last_name = Column(String(50), nullable=False)
 
     # Status flags for account management
-    is_active = Column(Boolean,
-                       default=True)  # For disabling accounts without deletion
+    is_active = Column(Boolean, default=True)  # For disabling accounts without deletion
 
-    is_verified = Column(Boolean,
-                         default=False) # For email verification status
+    is_verified = Column(Boolean, default=False)  # For email verification status
 
     # Timestamps - All timezone-aware
-    created_at = Column(DateTime(timezone=True),
-                        default=utcnow,
-                        nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
-    updated_at = Column(DateTime(timezone=True),
-                        default=utcnow,
-                        onupdate=utcnow,  # Auto-update on record changes
-                        nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow,  # Auto-update on record changes
+        nullable=False,
+    )
 
-    last_login = Column(DateTime(timezone=True),
-                        nullable=True)  # Track login activity
+    last_login = Column(DateTime(timezone=True), nullable=True)  # Track login activity
 
     # Relationships - one-to-many with Calculation model
-    calculations = relationship("Calculation",
-                               back_populates="user",
-                               cascade="all, delete-orphan")  # Delete user's calculations when user is deleted
+    calculations = relationship(
+        "Calculation", back_populates="user", cascade="all, delete-orphan"
+    )  # Delete user's calculations when user is deleted
 
     def __init__(self, *args, **kwargs):
         """Initialize a new user, handling password hashing if provided."""
@@ -144,6 +144,7 @@ class User(Base):
             bool: True if password matches, False otherwise
         """
         from app.auth.jwt import verify_password
+
         return verify_password(plain_password, self.password)
 
     @classmethod
@@ -158,6 +159,7 @@ class User(Base):
             str: The hashed password
         """
         from app.auth.jwt import get_password_hash
+
         return get_password_hash(password)
 
     @classmethod
@@ -180,9 +182,11 @@ class User(Base):
             raise ValueError("Password must be at least 6 characters long")
 
         # Check for duplicate email or username
-        existing_user = db.query(cls).filter(
-            or_(cls.email == user_data["email"], cls.username == user_data["username"])
-        ).first()
+        existing_user = (
+            db.query(cls)
+            .filter(or_(cls.email == user_data["email"], cls.username == user_data["username"]))
+            .first()
+        )
         if existing_user:
             raise ValueError("Username or email already exists")
 
@@ -195,7 +199,7 @@ class User(Base):
             username=user_data["username"],
             password=hashed_password,
             is_active=True,
-            is_verified=False
+            is_verified=False,
         )
         db.add(user)
         return user
@@ -213,9 +217,11 @@ class User(Base):
         Returns:
             dict: Authentication result with tokens and user data, or None if authentication fails
         """
-        user = db.query(cls).filter(
-            or_(cls.username == username_or_email, cls.email == username_or_email)
-        ).first()
+        user = (
+            db.query(cls)
+            .filter(or_(cls.username == username_or_email, cls.email == username_or_email))
+            .first()
+        )
 
         if not user or not user.verify_password(password):
             return None
@@ -234,7 +240,7 @@ class User(Base):
             "refresh_token": refresh_token,
             "token_type": "bearer",
             "expires_at": expires_at,
-            "user": user
+            "user": user,
         }
 
     @classmethod
@@ -250,6 +256,7 @@ class User(Base):
         """
         from app.auth.jwt import create_token
         from app.schemas.token import TokenType
+
         return create_token(data["sub"], TokenType.ACCESS)
 
     @classmethod
@@ -265,6 +272,7 @@ class User(Base):
         """
         from app.auth.jwt import create_token
         from app.schemas.token import TokenType
+
         return create_token(data["sub"], TokenType.REFRESH)
 
     @classmethod
@@ -278,8 +286,10 @@ class User(Base):
         Returns:
             UUID: User ID if token is valid, None otherwise
         """
+        from jose import JWTError, jwt
+
         from app.core.config import settings
-        from jose import jwt, JWTError
+
         try:
             payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.ALGORITHM])
             sub = payload.get("sub")

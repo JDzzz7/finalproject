@@ -14,15 +14,18 @@ These models are designed for a calculator application that supports
 basic mathematical operations: addition, subtraction, multiplication, and division.
 """
 
-from datetime import datetime
 import uuid
+from datetime import datetime
 from typing import List
-from sqlalchemy import Column, String, DateTime, ForeignKey, JSON, Float
+
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship, declared_attr
 from sqlalchemy.ext.declarative import declared_attr
-from app.operations import exponentiate, modulus
+from sqlalchemy.orm import declared_attr, relationship
+
 from app.database import Base
+from app.operations import exponentiate, modulus
+
 
 class AbstractCalculation:
     """
@@ -43,7 +46,7 @@ class AbstractCalculation:
 
         Using a single table for all calculation types (single table inheritance).
         """
-        return 'calculations'
+        return "calculations"
 
     @declared_attr
     def id(cls):
@@ -60,7 +63,7 @@ class AbstractCalculation:
             UUID(as_uuid=True),
             primary_key=True,
             default=uuid.uuid4,  # Auto-generate UUIDs
-            nullable=False
+            nullable=False,
         )
 
     @declared_attr
@@ -73,9 +76,9 @@ class AbstractCalculation:
         """
         return Column(
             UUID(as_uuid=True),
-            ForeignKey('users.id', ondelete='CASCADE'),
+            ForeignKey("users.id", ondelete="CASCADE"),
             nullable=False,
-            index=True  # Index for faster queries filtering by user_id
+            index=True,  # Index for faster queries filtering by user_id
         )
 
     @declared_attr
@@ -87,9 +90,7 @@ class AbstractCalculation:
         when loading records from the database.
         """
         return Column(
-            String(50),
-            nullable=False,
-            index=True  # Index for faster queries filtering by type
+            String(50), nullable=False, index=True  # Index for faster queries filtering by type
         )
 
     @declared_attr
@@ -99,10 +100,7 @@ class AbstractCalculation:
 
         Using JSON type allows flexible storage of any number of inputs.
         """
-        return Column(
-            JSON,
-            nullable=False
-        )
+        return Column(JSON, nullable=False)
 
     @declared_attr
     def result(cls):
@@ -112,10 +110,7 @@ class AbstractCalculation:
         This can be NULL when a calculation is first created
         and before the result is computed.
         """
-        return Column(
-            Float,
-            nullable=True
-        )
+        return Column(Float, nullable=True)
 
     @declared_attr
     def created_at(cls):
@@ -124,11 +119,7 @@ class AbstractCalculation:
 
         Automatically set to the current time when inserted.
         """
-        return Column(
-            DateTime,
-            default=datetime.utcnow,
-            nullable=False
-        )
+        return Column(DateTime, default=datetime.utcnow, nullable=False)
 
     @declared_attr
     def updated_at(cls):
@@ -137,12 +128,7 @@ class AbstractCalculation:
 
         Automatically updated to the current time when the record changes.
         """
-        return Column(
-            DateTime,
-            default=datetime.utcnow,
-            onupdate=datetime.utcnow,
-            nullable=False
-        )
+        return Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     @declared_attr
     def user(cls):
@@ -155,7 +141,9 @@ class AbstractCalculation:
         return relationship("User", back_populates="calculations")
 
     @classmethod
-    def create(cls, calculation_type: str, user_id: uuid.UUID, inputs: List[float]) -> "Calculation":
+    def create(
+        cls, calculation_type: str, user_id: uuid.UUID, inputs: List[float]
+    ) -> "Calculation":
         """
         Factory method to create calculation instances of the appropriate type.
 
@@ -175,12 +163,12 @@ class AbstractCalculation:
             ValueError: If the calculation_type is not supported
         """
         calculation_classes = {
-            'addition': Addition,
-            'subtraction': Subtraction,
-            'multiplication': Multiplication,
-            'division': Division,
-            'exponentiation': Exponentiation,
-            'modulus': Modulus,
+            "addition": Addition,
+            "subtraction": Subtraction,
+            "multiplication": Multiplication,
+            "division": Division,
+            "exponentiation": Exponentiation,
+            "modulus": Modulus,
         }
         calculation_class = calculation_classes.get(calculation_type.lower())
         if not calculation_class:
@@ -211,6 +199,7 @@ class AbstractCalculation:
         """
         return f"<Calculation(type={self.type}, inputs={self.inputs})>"
 
+
 class Calculation(Base, AbstractCalculation):
     """
     Base calculation model that inherits from SQLAlchemy Base and AbstractCalculation.
@@ -222,11 +211,13 @@ class Calculation(Base, AbstractCalculation):
     The concrete calculation subclasses (Addition, Subtraction, etc.) will
     inherit from this class and specify their own polymorphic identities.
     """
+
     __mapper_args__ = {
         "polymorphic_on": "type",
         "polymorphic_identity": "calculation",
-        #"with_polymorphic": "*"  # Eager load all subclass columns (commented out)
+        # "with_polymorphic": "*"  # Eager load all subclass columns (commented out)
     }
+
 
 class Addition(Calculation):
     """
@@ -237,6 +228,7 @@ class Addition(Calculation):
         [1, 2, 3] -> 1 + 2 + 3 = 6
         [10, -5] -> 10 + (-5) = 5
     """
+
     __mapper_args__ = {"polymorphic_identity": "addition"}
 
     def get_result(self) -> float:
@@ -257,6 +249,7 @@ class Addition(Calculation):
             raise ValueError("Inputs must be a list with at least two numbers.")
         return sum(self.inputs)
 
+
 class Subtraction(Calculation):
     """
     Subtraction calculation subclass.
@@ -266,6 +259,7 @@ class Subtraction(Calculation):
         [10, 3, 2] -> 10 - 3 - 2 = 5
         [100, 50, 25] -> 100 - 50 - 25 = 25
     """
+
     __mapper_args__ = {"polymorphic_identity": "subtraction"}
 
     def get_result(self) -> float:
@@ -289,6 +283,7 @@ class Subtraction(Calculation):
             result -= value
         return result
 
+
 class Multiplication(Calculation):
     """
     Multiplication calculation subclass.
@@ -298,6 +293,7 @@ class Multiplication(Calculation):
         [2, 3, 4] -> 2 * 3 * 4 = 24
         [10, 0.5] -> 10 * 0.5 = 5
     """
+
     __mapper_args__ = {"polymorphic_identity": "multiplication"}
 
     def get_result(self) -> float:
@@ -319,6 +315,7 @@ class Multiplication(Calculation):
             result *= value
         return result
 
+
 class Division(Calculation):
     """
     Division calculation subclass.
@@ -331,6 +328,7 @@ class Division(Calculation):
     Special case handling:
         - Division by zero raises a ValueError
     """
+
     __mapper_args__ = {"polymorphic_identity": "division"}
 
     def get_result(self) -> float:
@@ -358,6 +356,7 @@ class Division(Calculation):
             result /= value
         return result
 
+
 class Exponentiation(Calculation):
     """
     Exponentiation calculation subclass.
@@ -368,9 +367,8 @@ class Exponentiation(Calculation):
         [5, 0] -> 1
         [2, -2] -> 0.25
     """
-    __mapper_args__ = {
-        "polymorphic_identity": "exponentiation"
-    }
+
+    __mapper_args__ = {"polymorphic_identity": "exponentiation"}
 
     def get_result(self) -> float:
         """
@@ -383,11 +381,10 @@ class Exponentiation(Calculation):
             raise ValueError("Inputs must be a list of numbers.")
 
         if len(self.inputs) != 2:
-            raise ValueError(
-                "Exponentiation requires exactly two numbers."
-            )
+            raise ValueError("Exponentiation requires exactly two numbers.")
 
         return exponentiate(self.inputs[0], self.inputs[1])
+
 
 class Modulus(Calculation):
     """
@@ -399,9 +396,8 @@ class Modulus(Calculation):
         [10, 5] -> 0
         [10.5, 3] -> 1.5
     """
-    __mapper_args__ = {
-        "polymorphic_identity": "modulus"
-    }
+
+    __mapper_args__ = {"polymorphic_identity": "modulus"}
 
     def get_result(self) -> float:
         """
@@ -414,8 +410,6 @@ class Modulus(Calculation):
             raise ValueError("Inputs must be a list of numbers.")
 
         if len(self.inputs) != 2:
-            raise ValueError(
-                "Modulus requires exactly two numbers."
-            )
+            raise ValueError("Modulus requires exactly two numbers.")
 
         return modulus(self.inputs[0], self.inputs[1])

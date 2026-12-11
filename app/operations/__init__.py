@@ -24,6 +24,7 @@ from typing import Union  # Import Union for type hinting multiple possible type
 # Define a type alias for numbers that can be either int or float
 Number = Union[int, float]
 
+
 def add(a: Number, b: Number) -> Number:
     """
     Add two numbers and return the result.
@@ -44,6 +45,7 @@ def add(a: Number, b: Number) -> Number:
     # Perform addition of a and b
     result = a + b
     return result
+
 
 def subtract(a: Number, b: Number) -> Number:
     """
@@ -66,6 +68,7 @@ def subtract(a: Number, b: Number) -> Number:
     result = a - b
     return result
 
+
 def multiply(a: Number, b: Number) -> Number:
     """
     Multiply two numbers and return the product.
@@ -86,6 +89,7 @@ def multiply(a: Number, b: Number) -> Number:
     # Perform multiplication of a and b
     result = a * b
     return result
+
 
 def divide(a: Number, b: Number) -> float:
     """
@@ -120,6 +124,7 @@ def divide(a: Number, b: Number) -> float:
     result = a / b
     return result
 
+
 def exponentiate(a: Number, b: Number) -> float:
     """
     Raise the first number to the power of the second number.
@@ -146,6 +151,7 @@ def exponentiate(a: Number, b: Number) -> float:
         raise ValueError("Result must be a finite number.")
 
     return result
+
 
 def modulus(a: Number, b: Number) -> Number:
     """

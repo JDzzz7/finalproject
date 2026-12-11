@@ -1,7 +1,9 @@
 # app/config.py
 from functools import lru_cache
+from typing import List, Optional
+
 from pydantic_settings import BaseSettings
-from typing import Optional, List
+
 
 class Settings(BaseSettings):
     # Database settings (keeping your existing default)
@@ -25,8 +27,10 @@ class Settings(BaseSettings):
         env_file = ".env"
         case_sensitive = True
 
+
 # Create a global settings instance
 settings = Settings()
+
 
 # Optional: Add cached settings getter
 @lru_cache()
