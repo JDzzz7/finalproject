@@ -317,61 +317,74 @@ def list_calculations(
 
 
 # Read / Retrieve a Specific Calculation by ID
-@app.get("/calculations/{calc_id}", response_model=CalculationResponse, tags=["calculations"])
-def get_calculation(
-    calc_id: str,
-    current_user = Depends(get_current_active_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Retrieve a single calculation by its UUID, if it belongs to the current user.
-    """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
-    if not calculation:
-        raise HTTPException(status_code=404, detail="Calculation not found.")
-
-    return calculation
-
-
-# Edit / Update a Calculation
-@app.put("/calculations/{calc_id}", response_model=CalculationResponse, tags=["calculations"])
+@app.put(
+    "/calculations/{calc_id}",
+    response_model=CalculationResponse,
+    tags=["calculations"]
+)
 def update_calculation(
     calc_id: str,
     calculation_update: CalculationUpdate,
-    current_user = Depends(get_current_active_user),
+    current_user=Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
     """
-    Update the inputs (and thus the result) of a specific calculation.
+    Update the inputs and result of an existing calculation.
+    Only the owner can update the calculation.
     """
     try:
         calc_uuid = UUID(calc_id)
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid calculation id format."
+        )
 
+    # Verify that the calculation belongs to the current user
     calculation = db.query(Calculation).filter(
         Calculation.id == calc_uuid,
         Calculation.user_id == current_user.id
     ).first()
+
     if not calculation:
-        raise HTTPException(status_code=404, detail="Calculation not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Calculation not found."
+        )
 
-    if calculation_update.inputs is not None:
-        calculation.inputs = calculation_update.inputs
-        calculation.result = calculation.get_result()
+    try:
+        if calculation_update.inputs is not None:
 
-    calculation.updated_at = datetime.utcnow()
-    db.commit()
-    db.refresh(calculation)
-    return calculation
+            # Validate new inputs against the existing operation
+            validated_data = CalculationBase(
+                type=calculation.type,
+                inputs=calculation_update.inputs
+            )
+
+            calculation.inputs = validated_data.inputs
+
+            # Recalculate the result
+            calculation.result = calculation.get_result()
+
+            # Reject infinite or NaN results
+            if not math.isfinite(calculation.result):
+                raise ValueError("Result must be a finite number.")
+
+        calculation.updated_at = datetime.now(timezone.utc)
+
+        db.commit()
+        db.refresh(calculation)
+
+        return calculation
+
+    except (ValueError, OverflowError) as e:
+        # Preserve the original record if validation fails
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
 
 
 # Delete a Calculation
