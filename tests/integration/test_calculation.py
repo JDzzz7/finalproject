@@ -7,6 +7,8 @@ from app.models.calculation import (
     Subtraction,
     Multiplication,
     Division,
+    Exponentiation,
+    Modulus,
 )
 
 # Helper function to create a dummy user_id for testing.
@@ -151,3 +153,37 @@ def test_invalid_inputs_for_division():
     division = Division(user_id=dummy_user_id(), inputs=[10])
     with pytest.raises(ValueError, match="Inputs must be a list with at least two numbers."):
         division.get_result()
+
+def test_exponentiation_get_result():
+    """Test that Exponentiation returns the correct result."""
+    calc = Exponentiation(
+        user_id=dummy_user_id(),
+        inputs=[2, 3],
+    )
+    assert calc.get_result() == 8
+
+def test_modulus_get_result():
+    """Test that Modulus returns the correct remainder."""
+    calc = Modulus(
+        user_id=dummy_user_id(),
+        inputs=[10, 3],
+    )
+    assert calc.get_result() == 1
+
+def test_exponentiation_invalid():
+    """Test invalid exponentiation inputs."""
+    calc = Exponentiation(
+        user_id=dummy_user_id(),
+        inputs=[0, -1],
+    )
+    with pytest.raises(ValueError):
+        calc.get_result()
+
+def test_modulus_by_zero():
+    """Test modulus by zero."""
+    calc = Modulus(
+        user_id=dummy_user_id(),
+        inputs=[10, 0],
+    )
+    with pytest.raises(ValueError):
+        calc.get_result()
