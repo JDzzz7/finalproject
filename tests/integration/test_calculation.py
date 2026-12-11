@@ -118,11 +118,12 @@ def test_calculation_factory_division():
 
 def test_calculation_factory_invalid_type():
     """
-    Test that Calculation.create raises a ValueError for an unsupported calculation type.
+    Test that Calculation.create raises a ValueError
+    for an unsupported calculation type.
     """
     with pytest.raises(ValueError, match="Unsupported calculation type"):
         Calculation.create(
-            calculation_type='modulus',  # unsupported type
+            calculation_type='invalid_operation',
             user_id=dummy_user_id(),
             inputs=[10, 3],
         )
