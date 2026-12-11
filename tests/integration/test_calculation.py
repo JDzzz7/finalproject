@@ -187,3 +187,34 @@ def test_modulus_by_zero():
     )
     with pytest.raises(ValueError):
         calc.get_result()
+
+def test_calculation_factory_exponentiation():
+    """Test that the factory returns an Exponentiation instance."""
+    calc = Calculation.create(
+        calculation_type="exponentiation",
+        user_id=dummy_user_id(),
+        inputs=[2, 3],
+    )
+    assert isinstance(calc, Exponentiation)
+    assert calc.get_result() == 8
+
+def test_calculation_factory_modulus():
+    """Test that the factory returns a Modulus instance."""
+    calc = Calculation.create(
+        calculation_type="modulus",
+        user_id=dummy_user_id(),
+        inputs=[10, 3],
+    )
+    assert isinstance(calc, Modulus)
+    assert calc.get_result() == 1
+
+@pytest.mark.parametrize("model", [Exponentiation, Modulus])
+@pytest.mark.parametrize("inputs", [[10], [10, 3, 2], "not-a-list"])
+def test_invalid_advanced_operation_inputs(model, inputs):
+    """Test that advanced operations require exactly two operands."""
+    calc = model(
+        user_id=dummy_user_id(),
+        inputs=inputs,
+    )
+    with pytest.raises(ValueError):
+        calc.get_result()
