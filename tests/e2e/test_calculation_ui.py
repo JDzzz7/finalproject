@@ -349,3 +349,34 @@ def test_advanced_calculation_ui_bread(
         "No calculations found",
         timeout=10000
     )
+
+@pytest.mark.parametrize(
+    "operation, inputs",
+    [
+        ("exponentiation", "0, -1"),
+        ("exponentiation", "-2, 0.5"),
+        ("exponentiation", "10, 1000"),
+        ("exponentiation", "2, 3, 4"),
+        ("modulus", "10, 0"),
+        ("modulus", "10, 3, 2"),
+        ("modulus", "10, abc"),
+    ]
+)
+def test_advanced_calculation_ui_invalid(
+    logged_in_page, operation, inputs
+):
+    """Verify invalid advanced calculations are rejected."""
+    page = logged_in_page
+
+    page.locator("#calcType").select_option(operation)
+    page.locator("#calcInputs").fill(inputs)
+
+    page.locator(
+        "#calculationForm button[type='submit']"
+    ).click()
+
+    expect(page.locator("#errorMessage")).to_be_visible()
+
+    expect(page.locator("#calculationsTable")).to_contain_text(
+        "No calculations found"
+    )
