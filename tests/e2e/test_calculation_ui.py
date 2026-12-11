@@ -250,3 +250,102 @@ def test_calculation_not_found(logged_in_page, fastapi_server):
     expect(
         page.locator("#errorState")
     ).to_contain_text("Calculation Not Found")
+
+@pytest.mark.parametrize(
+    "operation, inputs, result, symbol, updated_inputs, updated_result",
+    [
+        ("exponentiation", "2, 3", "8", "^", "3, 4", "81"),
+        ("modulus", "10, 3", "1", "%", "20, 6", "2"),
+    ]
+)
+def test_advanced_calculation_ui_bread(
+    logged_in_page, operation, inputs, result,
+    symbol, updated_inputs, updated_result
+):
+    """Verify complete BREAD functionality for advanced operations."""
+    page = logged_in_page
+    dashboard_url = page.url
+
+    # Add
+    page.locator("#calcType").select_option(operation)
+    page.locator("#calcInputs").fill(inputs)
+
+    page.locator(
+        "#calculationForm button[type='submit']"
+    ).click()
+
+    row = page.locator("#calculationsTable tr").filter(
+        has_text=inputs
+    )
+
+    expect(row).to_be_visible(timeout=10000)
+    expect(row.locator("td").filter(
+        has_text=result
+    )).to_be_visible()
+
+    # Browse
+    page.reload()
+    expect(row).to_be_visible(timeout=10000)
+
+    # Read
+    row.locator("a[href*='/dashboard/view/']").click()
+
+    expect(page.locator("#calculationCard")).to_be_visible()
+    expect(page.locator("#calcDetails")).to_contain_text(inputs)
+    expect(page.locator("#calculationVisual")).to_contain_text(result)
+    expect(page.locator("#calculationVisual")).to_contain_text(symbol)
+
+    # Edit
+    page.goto(dashboard_url)
+    expect(row).to_be_visible(timeout=10000)
+
+    row.locator("a[href*='/dashboard/edit/']").click()
+
+    expect(page.locator("#editCard")).to_be_visible()
+
+    page.locator("#calcInputs").fill(updated_inputs)
+
+    page.locator(
+        "#editCalculationForm button[type='submit']"
+    ).click()
+
+    expect(page.locator("#calculationCard")).to_be_visible(
+        timeout=10000
+    )
+    expect(page.locator("#calcDetails")).to_contain_text(
+        updated_inputs
+    )
+    expect(page.locator("#calculationVisual")).to_contain_text(
+        updated_result
+    )
+
+    # Verify persistence
+    page.reload()
+
+    expect(page.locator("#calcDetails")).to_contain_text(
+        updated_inputs
+    )
+    expect(page.locator("#calculationVisual")).to_contain_text(
+        updated_result
+    )
+
+    # Delete
+    page.goto(dashboard_url)
+
+    updated_row = page.locator("#calculationsTable tr").filter(
+        has_text=updated_inputs
+    )
+
+    expect(updated_row).to_be_visible(timeout=10000)
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    updated_row.locator(".delete-calc").click()
+
+    expect(updated_row).to_have_count(0, timeout=10000)
+
+    page.reload()
+
+    expect(page.locator("#calculationsTable")).to_contain_text(
+        "No calculations found",
+        timeout=10000
+    )
