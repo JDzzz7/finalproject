@@ -269,3 +269,39 @@ def test_exponentiate_invalid(a: Number, b: Number) -> None:
     """Test invalid exponentiation operations."""
     with pytest.raises(ValueError):
         exponentiate(a, b)
+
+# ---------------------------------------------
+# Unit Tests for the 'modulus' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (10, 3, 1),
+        (10, 5, 0),
+        (0, 5, 0),
+        (-10, 3, 2),
+        (10, -3, -2),
+        (-10, -3, -1),
+        (10.5, 3, 1.5),
+        (3, 5, 3),
+    ]
+)
+def test_modulus(a: Number, b: Number, expected: Number) -> None:
+    """Test valid modulus operations."""
+    assert modulus(a, b) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "a, b",
+    [
+        (10, 0),
+        (0, 0),
+        (float("inf"), 3),
+        (10, float("nan")),
+    ]
+)
+def test_modulus_invalid(a: Number, b: Number) -> None:
+    """Test invalid modulus operations."""
+    with pytest.raises(ValueError):
+        modulus(a, b)
