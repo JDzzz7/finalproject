@@ -1,4 +1,3 @@
-import sys
 import socket
 import subprocess
 import time
@@ -187,18 +186,11 @@ def fastapi_server():
     logger.info(f"Starting FastAPI server on port {base_port}...")
 
     process = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            "app.main:app",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(base_port),
-        ],
+        ['uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', str(base_port)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        text=True,
+        cwd='.'  # ensure the working directory is set correctly
     )
 
     # IMPORTANT: Use the /health endpoint for the check!
