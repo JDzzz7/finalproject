@@ -12,6 +12,8 @@ The schemas use Pydantic's validation system to ensure data integrity and provid
 clear error messages when validation fails.
 """
 
+import math
+from app.operations import exponentiate, modulus
 from enum import Enum
 from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
 from typing import List, Optional
@@ -36,6 +38,8 @@ class CalculationType(str, Enum):
     SUBTRACTION = "subtraction"
     MULTIPLICATION = "multiplication"
     DIVISION = "division"
+    EXPONENTIATION = "exponentiation"
+    MODULUS = "modulus"
 
 class CalculationBase(BaseModel):
     """
@@ -48,8 +52,11 @@ class CalculationBase(BaseModel):
     It also implements validation rules to ensure data integrity.
     """
     type: CalculationType = Field(
-        ...,  # The ... means this field is required
-        description="Type of calculation (addition, subtraction, multiplication, division)",
+        ...,
+        description=(
+            "Type of calculation (addition, subtraction, "
+            "multiplication, division, exponentiation, modulus)"
+        ),
         example="addition"
     )
     inputs: List[float] = Field(
@@ -111,25 +118,43 @@ class CalculationBase(BaseModel):
     @model_validator(mode='after')
     def validate_inputs(self) -> "CalculationBase":
         """
-        Validates the inputs based on calculation type.
-        
-        This validator runs after the model is created and performs
-        business logic validation:
-        1. Ensures there are at least 2 numbers for any calculation
-        2. For division, ensures that no divisor is zero
-        
-        Returns:
-            CalculationBase: The validated model
-            
-        Raises:
-            ValueError: If validation fails
+        Validate operands according to the calculation type.
+
+        Rejects invalid operand counts, non-finite numbers,
+        division by zero, and invalid advanced operations.
         """
         if len(self.inputs) < 2:
-            raise ValueError("At least two numbers are required for calculation")
+            raise ValueError(
+                "At least two numbers are required for calculation"
+            )
+
+        # Reject infinity and NaN
+        if not all(math.isfinite(x) for x in self.inputs):
+            raise ValueError("Inputs must be finite numbers")
+
+        # Prevent division by zero
         if self.type == CalculationType.DIVISION:
-            # Prevent division by zero (skip the first value as numerator)
             if any(x == 0 for x in self.inputs[1:]):
                 raise ValueError("Cannot divide by zero")
+
+        # Advanced operations require exactly two operands
+        if self.type in (
+            CalculationType.EXPONENTIATION,
+            CalculationType.MODULUS,
+        ):
+            if len(self.inputs) != 2:
+                raise ValueError(
+                    "This calculation requires exactly two numbers"
+                )
+
+        # Validate exponentiation using the operation function
+        if self.type == CalculationType.EXPONENTIATION:
+            exponentiate(self.inputs[0], self.inputs[1])
+
+        # Validate modulus using the operation function
+        if self.type == CalculationType.MODULUS:
+            modulus(self.inputs[0], self.inputs[1])
+
         return self
 
     model_config = ConfigDict(
@@ -190,23 +215,21 @@ class CalculationUpdate(BaseModel):
     @model_validator(mode='after')
     def validate_inputs(self) -> "CalculationUpdate":
         """
-        Validates the inputs if they are being updated.
-        
-        This validator only runs if inputs are provided in the update request.
-        It ensures that:
-        - At least two numbers are provided for the calculation
-        
-        Note: Division-by-zero validation is handled at the model level
-        when the result is calculated.
-        
-        Returns:
-            CalculationUpdate: The validated model
-            
-        Raises:
-            ValueError: If validation fails
+        Validate updated operands when provided.
+
+        Operation-specific validation is performed when
+        the existing calculation is updated.
         """
-        if self.inputs is not None and len(self.inputs) < 2:
-            raise ValueError("At least two numbers are required for calculation")
+        if self.inputs is not None:
+
+            if len(self.inputs) < 2:
+                raise ValueError(
+                    "At least two numbers are required for calculation"
+                )
+
+            if not all(math.isfinite(x) for x in self.inputs):
+                raise ValueError("Inputs must be finite numbers")
+
         return self
 
     model_config = ConfigDict(
