@@ -23,11 +23,11 @@ from datetime import datetime
 class CalculationType(str, Enum):
     """
     Enumeration of valid calculation types.
-    
+
     Using an Enum provides type safety and ensures that only valid
     calculation types are accepted. The str base class ensures that
     the values are serialized as strings in JSON.
-    
+
     Benefits of using Enum:
     - Type checking at compile time
     - Documentation of valid values
@@ -44,11 +44,11 @@ class CalculationType(str, Enum):
 class CalculationBase(BaseModel):
     """
     Base schema for calculation data.
-    
+
     This schema defines the common fields that all calculation operations share:
     - type: The type of calculation (addition, subtraction, etc.)
     - inputs: A list of numeric values to operate on
-    
+
     It also implements validation rules to ensure data integrity.
     """
     type: CalculationType = Field(
@@ -71,18 +71,18 @@ class CalculationBase(BaseModel):
     def validate_type(cls, v):
         """
         Validates the calculation type before conversion to an enum.
-        
+
         This validator ensures that:
         1. The input is a string
         2. The value is one of the allowed calculation types
         3. The value is consistently converted to lowercase
-        
+
         Args:
             v: The input value to validate
-            
+
         Returns:
             str: The validated and normalized string value
-            
+
         Raises:
             ValueError: If the input is not a valid calculation type
         """
@@ -97,17 +97,17 @@ class CalculationBase(BaseModel):
     def check_inputs_is_list(cls, v):
         """
         Validates that the inputs field is a list.
-        
+
         This validator runs before type conversion, ensuring that
         the input is actually a list before attempting to convert
         each element to float.
-        
+
         Args:
             v: The input value to validate
-            
+
         Returns:
             list: The validated list
-            
+
         Raises:
             ValueError: If the input is not a list
         """
@@ -172,9 +172,9 @@ class CalculationBase(BaseModel):
 class CalculationCreate(CalculationBase):
     """
     Schema for creating a new Calculation.
-    
+
     This extends the base schema with a user_id field for database insertion.
-    In the API, this schema is not directly exposed to clients; instead, 
+    In the API, this schema is not directly exposed to clients; instead,
     the user_id is obtained from the authentication token.
     """
     user_id: UUID = Field(
@@ -197,10 +197,10 @@ class CalculationCreate(CalculationBase):
 class CalculationUpdate(BaseModel):
     """
     Schema for updating an existing Calculation.
-    
+
     This schema is more restrictive than the create schema, as it only allows
     updating the inputs. The calculation type cannot be changed once created.
-    
+
     Note that all fields are optional (so clients can send partial updates),
     but if inputs are provided, they must pass validation.
     """
@@ -239,13 +239,13 @@ class CalculationUpdate(BaseModel):
 class CalculationResponse(CalculationBase):
     """
     Schema for reading a Calculation from the database.
-    
+
     This schema extends the base schema to include all fields that are
     returned when retrieving a calculation, including:
     - Database identifiers (id, user_id)
     - Timestamps (created_at, updated_at)
     - Computed result
-    
+
     This schema is used for:
     - GET /calculations/{id} (single calculation)
     - GET /calculations (list of calculations)
@@ -263,11 +263,11 @@ class CalculationResponse(CalculationBase):
         example="123e4567-e89b-12d3-a456-426614174000"
     )
     created_at: datetime = Field(
-        ..., 
+        ...,
         description="Time when the calculation was created"
     )
     updated_at: datetime = Field(
-        ..., 
+        ...,
         description="Time when the calculation was last updated"
     )
     result: float = Field(
@@ -279,7 +279,7 @@ class CalculationResponse(CalculationBase):
     model_config = ConfigDict(
         # Allow conversion from SQLAlchemy models to this Pydantic model
         from_attributes=True,
-        
+
         # Add a complete example for API documentation
         json_schema_extra={
             "example": {
