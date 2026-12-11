@@ -318,3 +318,83 @@ def test_model_division():
     with pytest.raises(ValueError):
         calc_zero = Calculation.create("division", dummy_user_id, [100, 0])
         calc_zero.get_result()
+
+@pytest.fixture
+def advanced_auth_headers(base_url):
+    """Register and authenticate a user for advanced calculation tests."""
+    user_data = {
+        "first_name": "Advanced",
+        "last_name": "Calculator",
+        "email": f"advanced_{uuid4()}@example.com",
+        "username": f"advanced_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    token_data = register_and_login(base_url, user_data)
+
+    return {
+        "Authorization": f"Bearer {token_data['access_token']}"
+    }
+
+
+@pytest.mark.parametrize(
+    "operation, inputs, expected, updated_inputs, updated_result",
+    [
+        ("exponentiation", [2, 3], 8, [3, 4], 81),
+        ("modulus", [10, 3], 1, [20, 6], 2),
+    ]
+)
+def test_advanced_calculation_bread(
+    base_url, advanced_auth_headers,
+    operation, inputs, expected,
+    updated_inputs, updated_result
+):
+    """Test complete BREAD functionality for advanced operations."""
+    url = f"{base_url}/calculations"
+    headers = advanced_auth_headers
+
+    # Add
+    response = requests.post(
+        url,
+        json={"type": operation, "inputs": inputs},
+        headers=headers
+    )
+    assert response.status_code == 201, response.text
+
+    data = response.json()
+    assert data["result"] == pytest.approx(expected)
+    assert data["type"] == operation
+    calc_id = data["id"]
+
+    # Browse
+    response = requests.get(url, headers=headers)
+    assert response.status_code == 200
+    assert any(calc["id"] == calc_id for calc in response.json())
+
+    # Read
+    response = requests.get(f"{url}/{calc_id}", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["result"] == pytest.approx(expected)
+
+    # Edit
+    response = requests.put(
+        f"{url}/{calc_id}",
+        json={"inputs": updated_inputs},
+        headers=headers
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["result"] == pytest.approx(updated_result)
+
+    # Verify updated result is persisted
+    response = requests.get(f"{url}/{calc_id}", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["result"] == pytest.approx(updated_result)
+
+    # Delete
+    response = requests.delete(f"{url}/{calc_id}", headers=headers)
+    assert response.status_code == 204
+
+    # Verify deletion
+    response = requests.get(f"{url}/{calc_id}", headers=headers)
+    assert response.status_code == 404
