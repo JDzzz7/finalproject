@@ -398,3 +398,26 @@ def test_advanced_calculation_bread(
     # Verify deletion
     response = requests.get(f"{url}/{calc_id}", headers=headers)
     assert response.status_code == 404
+
+@pytest.mark.parametrize(
+    "operation, inputs",
+    [
+        ("exponentiation", [0, -1]),
+        ("exponentiation", [-2, 0.5]),
+        ("exponentiation", [10, 1000]),
+        ("exponentiation", [2, 3, 4]),
+        ("modulus", [10, 0]),
+        ("modulus", [10, 3, 2]),
+    ]
+)
+def test_advanced_calculation_invalid(
+    base_url, advanced_auth_headers, operation, inputs
+):
+    """Test rejection of invalid advanced calculations."""
+    response = requests.post(
+        f"{base_url}/calculations",
+        json={"type": operation, "inputs": inputs},
+        headers=advanced_auth_headers
+    )
+
+    assert response.status_code == 422
