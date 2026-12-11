@@ -24,9 +24,9 @@ from uuid import UUID  # For type validation of UUIDs in path parameters
 import uvicorn  # ASGI server for running FastAPI apps
 
 # FastAPI imports
-from fastapi import Body, Depends, FastAPI, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.responses import HTMLResponse
+from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles  # For serving static files (CSS, JS)
 from fastapi.templating import Jinja2Templates  # For HTML templates
 from sqlalchemy.orm import Session  # SQLAlchemy database session
@@ -438,6 +438,4 @@ def delete_calculation(
 # Main Block to Run the Server
 # ------------------------------------------------------------------------------
 if __name__ == "__main__":
-    import uvicorn
-
     uvicorn.run("app.main:app", host="127.0.0.1", port=8001, log_level="info")

@@ -10,7 +10,7 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
-from app.auth.redis import add_to_blacklist, is_blacklisted
+from app.auth.redis import is_blacklisted
 from app.core.config import get_settings
 from app.database import get_db
 from app.models.user import User
