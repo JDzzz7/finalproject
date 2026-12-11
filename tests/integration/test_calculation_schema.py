@@ -120,3 +120,27 @@ def test_advanced_calculation_create_valid(operation, inputs):
     assert calc.type == operation
     assert calc.inputs == inputs
     assert calc.user_id is not None
+
+@pytest.mark.parametrize(
+    "operation, inputs",
+    [
+        ("exponentiation", [0, -1]),
+        ("exponentiation", [-2, 0.5]),
+        ("exponentiation", [10, 1000]),
+        ("exponentiation", [2]),
+        ("exponentiation", [2, 3, 4]),
+        ("exponentiation", [float("inf"), 2]),
+        ("modulus", [10, 0]),
+        ("modulus", [10]),
+        ("modulus", [10, 3, 2]),
+        ("modulus", [10, float("nan")]),
+    ]
+)
+def test_advanced_calculation_create_invalid(operation, inputs):
+    """Test rejection of invalid advanced calculation inputs."""
+    with pytest.raises(ValidationError):
+        CalculationCreate(
+            type=operation,
+            inputs=inputs,
+            user_id=uuid4()
+        )
