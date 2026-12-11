@@ -146,3 +146,30 @@ def exponentiate(a: Number, b: Number) -> float:
         raise ValueError("Result must be a finite number.")
 
     return result
+
+def modulus(a: Number, b: Number) -> Number:
+    """
+    Return the remainder of dividing the first number
+    by the second number.
+
+    Raises:
+        ValueError: If inputs are invalid or the divisor is zero.
+    """
+    try:
+        # Ensure both operands are finite numbers
+        if not math.isfinite(a) or not math.isfinite(b):
+            raise ValueError("Inputs must be finite numbers.")
+    except OverflowError as exc:
+        raise ValueError("Inputs are too large.") from exc
+
+    # Prevent modulus by zero
+    if b == 0:
+        raise ValueError("Cannot perform modulus by zero!")
+
+    result = a % b
+
+    # Prevent infinite or NaN results
+    if not math.isfinite(result):
+        raise ValueError("Result must be a finite number.")
+
+    return result
