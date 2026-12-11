@@ -279,9 +279,9 @@ def test_advanced_calculation_ui_bread(
     )
 
     expect(row).to_be_visible(timeout=10000)
-    expect(row.locator("td").filter(
-        has_text=result
-    )).to_be_visible()
+    expect(
+        row.get_by_role("cell", name=result, exact=True)
+    ).to_be_visible()
 
     # Browse
     page.reload()
