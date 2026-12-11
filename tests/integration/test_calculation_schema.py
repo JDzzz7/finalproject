@@ -97,3 +97,26 @@ def test_calculation_response_valid():
     assert calc_response.type == "subtraction"
     assert calc_response.inputs == [20, 5]
     assert calc_response.result == 15.5
+
+@pytest.mark.parametrize(
+    "operation, inputs",
+    [
+        ("exponentiation", [2, 3]),
+        ("exponentiation", [2, -2]),
+        ("exponentiation", [9, 0.5]),
+        ("modulus", [10, 3]),
+        ("modulus", [-10, 3]),
+        ("modulus", [10.5, 3]),
+    ]
+)
+def test_advanced_calculation_create_valid(operation, inputs):
+    """Test valid exponentiation and modulus schemas."""
+    calc = CalculationCreate(
+        type=operation,
+        inputs=inputs,
+        user_id=uuid4()
+    )
+
+    assert calc.type == operation
+    assert calc.inputs == inputs
+    assert calc.user_id is not None
